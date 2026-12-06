@@ -459,9 +459,8 @@ fn draw_input(f: &mut Frame, app: &App, area: Rect) {
         keys.push(("right alt".into(), "push to talk"));
     }
     keys.extend([
-        (app.config.chat.talk_key.clone(), "talk"),
-        ("esc".into(), "stop"),
         ("ctrl+o".into(), "settings"),
+        ("esc".into(), "stop"),
         ("f1".into(), "keys"),
     ]);
     let room = (area.width as usize).saturating_sub(auto.width() + 4);

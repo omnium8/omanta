@@ -15,7 +15,7 @@ any selected text aloud.
 ╰ ○ alt+space to talk ─────────────────────────────────── voice ready ╯
 ╭ message Claude Code ────────────────────────────────────────────────╮
 │ ›                                                                   │
-╰────────────── alt+space talk · esc stop · ctrl+o settings · f1 keys ╯
+╰─────────────────────────────── ctrl+o settings · esc stop · f1 keys ╯
 ```
 
 `alt+space` talks. `esc` stops. `ctrl+o` opens settings. `tab` allows every
