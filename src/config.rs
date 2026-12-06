@@ -91,7 +91,7 @@ impl Default for Voice {
     fn default() -> Self {
         Voice {
             name: "af_aoede".into(),
-            speed: 1.1,
+            speed: 1.25,
             volume: 1.2,
             language: "en".into(),
             pause_media: true,

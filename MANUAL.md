@@ -168,7 +168,7 @@ end
 | `~/.local/share/omanta/` | The voice model and its Python environment |
 | `~/.local/state/omanta/sessions.json` | The last conversation of each agent |
 
-Default voice is `af_aoede` at speed 1.1. In the voice name, `a` is American, `b` is
+Default voice is `af_aoede` at speed 1.25. In the voice name, `a` is American, `b` is
 British; `f` is female, `m` is male.
 
 The voice sidecar listens on `127.0.0.1` only (default port 8765).
