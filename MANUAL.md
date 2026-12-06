@@ -138,6 +138,11 @@ Claude Code.
 Settings (`ctrl+o`): left and right change a value. Enter edits text or runs
 an action. Esc closes. Each change is saved at once.
 
+Select text in the chat with the mouse, and omanta copies it to the
+clipboard: a colored wave runs around the chat box, and the status line
+shows how many characters were copied. This needs `wl-clipboard`, which
+Omarchy has.
+
 ### Keys in any window
 
 Add these to `~/.config/hypr/bindings.lua`:

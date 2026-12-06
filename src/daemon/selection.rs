@@ -21,7 +21,7 @@ fn wl_paste(primary: bool) -> Option<String> {
     (out.status.success() && !text.trim().is_empty()).then_some(text)
 }
 
-fn wl_copy(text: &str) {
+pub(crate) fn wl_copy(text: &str) {
     let Ok(mut child) = Command::new("wl-copy").stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()
     else {
         return;

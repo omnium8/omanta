@@ -1,5 +1,6 @@
 //! The chat TUI: one spoken conversation with one agent.
 
+mod copy;
 mod input;
 mod levels;
 mod settings;
@@ -86,6 +87,8 @@ enum Msg {
     Frame,
     /// The terminal window got (true) or lost (false) the keyboard focus.
     Focus(bool),
+    /// New text in the primary selection: a mouse highlight, maybe in the chat.
+    Selected(String),
 }
 
 enum VoiceCmd {
@@ -171,6 +174,8 @@ pub struct App {
     pub theme: Theme,
     pub talk_key: KeySpec,
     pub tick: u64,
+    /// When a highlight in the chat was copied, and how many characters.
+    copied: Option<(Instant, usize)>,
     quit: bool,
     tx: Sender<Msg>,
 }
@@ -239,6 +244,10 @@ pub fn run(talk_now: bool) -> Result<()> {
                 thread::sleep(Duration::from_millis(250));
             }
         });
+    }
+    {
+        let tx = tx.clone();
+        copy::watch(move |text| tx.send(Msg::Selected(text)).is_ok());
     }
     // Watches Voxtype's state file, and draws about 15 frames a second while
     // something moves: Voxtype records or transcribes, or the wheel turns.
@@ -396,6 +405,7 @@ impl App {
             theme: Theme::load(),
             talk_key,
             tick: 0,
+            copied: None,
             quit: false,
             tx,
         }
@@ -469,6 +479,13 @@ impl App {
             }
             Msg::Frame => self.step_walk(),
             Msg::Focus(on) => self.focused = on,
+            Msg::Selected(text) => {
+                // Only a highlight made in this window, not in another app.
+                if self.focused {
+                    self.copied = Some((Instant::now(), text.chars().count()));
+                    copy::to_clipboard(text);
+                }
+            }
         }
     }
 
@@ -1270,6 +1287,14 @@ impl App {
             self.working = false;
             self.turn_start = None;
         }
+    }
+
+    /// How long ago a highlight was copied, in seconds, and how many
+    /// characters, while the cue for it shows.
+    pub fn copy_cue(&self) -> Option<(f64, usize)> {
+        let (at, chars) = self.copied?;
+        let t = at.elapsed().as_secs_f64();
+        (t < ui::COPY_CUE_SECONDS).then_some((t, chars))
     }
 
     pub fn seconds(&self) -> u64 {

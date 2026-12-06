@@ -60,9 +60,72 @@ fn walk_line(app: &App, room: usize) -> Line<'static> {
     Line::from(spans)
 }
 
+/// How long the cue for a copied highlight shows.
+pub const COPY_CUE_SECONDS: f64 = 1.6;
+/// When the wave has gone once around the box; then it fades.
+const COPY_WAVE_SECONDS: f64 = 0.9;
+
+/// "copied 42 characters" in the theme's colors, moving along the letters,
+/// and fading at the end.
+fn copied_line(app: &App, t: f64, chars: usize) -> Line<'static> {
+    let words = format!(" ⧉ {} ", super::copy::label(chars));
+    let n = words.chars().count() as f64;
+    let fade = 1.0 - ((t - 1.1) / (COPY_CUE_SECONDS - 1.1)).clamp(0.0, 1.0) * 0.6;
+    Line::from(
+        words
+            .chars()
+            .enumerate()
+            .map(|(i, c)| {
+                let color = app.theme.spectrum_color(i as f64 / n - t * 0.7, fade);
+                Span::styled(c.to_string(), Style::new().fg(color).bold())
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// A colored wave runs once around the border of `area`, clockwise from the
+/// top left corner, and fades: a highlight was copied.
+fn copy_wave(f: &mut Frame, app: &App, area: Rect, t: f64) {
+    if area.width < 2 || area.height < 2 {
+        return;
+    }
+    let (x0, y0) = (area.x, area.y);
+    let (x1, y1) = (area.x + area.width - 1, area.y + area.height - 1);
+    let mut ring: Vec<(u16, u16)> = Vec::new();
+    ring.extend((x0..=x1).map(|x| (x, y0)));
+    ring.extend((y0 + 1..=y1).map(|y| (x1, y)));
+    ring.extend((x0..x1).rev().map(|x| (x, y1)));
+    ring.extend((y0 + 1..y1).rev().map(|y| (x0, y)));
+    let len = ring.len() as f64;
+    let head = (t / COPY_WAVE_SECONDS).min(1.0);
+    let fade = 1.0 - ((t - COPY_WAVE_SECONDS) / (COPY_CUE_SECONDS - COPY_WAVE_SECONDS)).clamp(0.0, 1.0);
+    let buf = f.buffer_mut();
+    for (i, &(x, y)) in ring.iter().enumerate() {
+        let q = i as f64 / len;
+        if q > head {
+            break;
+        }
+        // Bright at the head, a long trail behind it.
+        let level = (-(head - q) / 0.3).exp() * fade;
+        if level < 0.06 {
+            continue;
+        }
+        let Some(cell) = buf.cell_mut((x, y)) else { continue };
+        // Only the line of the box, not the titles on it.
+        if !matches!(cell.symbol(), "─" | "│" | "╭" | "╮" | "╰" | "╯") {
+            continue;
+        }
+        cell.set_fg(app.theme.spectrum_color(q * 1.5 - t * 0.8, 0.3 + 0.7 * level));
+        if level > 0.6 {
+            cell.modifier.insert(Modifier::BOLD);
+        }
+    }
+}
+
 /// Whether something on the screen moves and needs quick frames.
 pub fn moving(app: &App) -> bool {
-    matches!(app.state(), "listening" | "transcribing" | "thinking" | "working" | "starting" | "speaking")
+    app.copy_cue().is_some()
+        || matches!(app.state(), "listening" | "transcribing" | "thinking" | "working" | "starting" | "speaking")
 }
 /// ASCII characters from faint to dense.
 const RAMP: &[u8] = b" .:-=+*#%@";
@@ -218,7 +281,12 @@ fn draw_conversation(f: &mut Frame, app: &App, area: Rect) {
     let title = Line::from(vec![Span::raw(" "), Span::styled("omanta", Style::new().fg(app.theme.accent).bold()), Span::raw(" ")]);
     let agent = Line::from(Span::styled(format!(" {} ", app.agent.name), Style::new().bold())).alignment(Alignment::Right);
     let mut block = boxed(app).title(title).title(agent);
-    if app.state() == "speaking" {
+    let cue = app.copy_cue();
+    if let Some((t, chars)) = cue {
+        block = block
+            .title_bottom(copied_line(app, t, chars))
+            .title_bottom(Line::from(voice_span(app)).alignment(Alignment::Right));
+    } else if app.state() == "speaking" {
         // The status line becomes a track the wheel walks along with the voice.
         let accent = Style::new().fg(app.theme.accent);
         let voice = voice_span(app);
@@ -234,6 +302,9 @@ fn draw_conversation(f: &mut Frame, app: &App, area: Rect) {
     }
     let inner = block.inner(area);
     f.render_widget(block, area);
+    if let Some((t, _)) = cue {
+        copy_wave(f, app, area, t);
+    }
 
     let width = inner.width.saturating_sub(2) as usize;
     let lines = conversation_lines(app, width.max(10));
