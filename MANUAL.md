@@ -40,7 +40,7 @@ systemctl --user enable --now omanta
 omanta runs the agent's CLI in the background, in a machine-readable mode.
 
 - **Claude Code** through `claude -p --input-format stream-json --output-format stream-json`, with approvals through `--permission-prompt-tool stdio`.
-- **ACP agents** (JSON-RPC on stdio): OpenCode, Grok (`grok agent stdio`), Cursor Agent, Gemini CLI, GitHub Copilot, Qwen Code, Kimi, Hermes, and Codex through `codex-acp`.
+- **ACP agents** (JSON-RPC on stdio): OpenCode, Grok (`grok agent stdio`), Cursor Agent, Google Antigravity (`agy acp`, for Gemini 4 Neon and the other Gemini 4 models), Gemini CLI, GitHub Copilot, Qwen Code, Kimi, Hermes, and Codex through `codex-acp`.
 
 The agent uses its own login. Log in once from settings (`ctrl+o`, **Log in**),
 or `ctrl+l` in the chat. For Cursor Agent that runs `cursor-agent login`. When

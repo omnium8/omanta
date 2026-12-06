@@ -319,7 +319,7 @@ impl Acp {
 fn config_option(options: &Value, what: Choosable) -> Option<&Value> {
     let (category, ids): (&str, &[&str]) = match what {
         Choosable::Model => ("model", &["model"]),
-        Choosable::Effort => ("thought_level", &["effort", "reasoning_effort", "thought_level"]),
+        Choosable::Effort => ("thought_level", &["effort", "reasoning_effort", "thought_level", "thinking_level", "thinking"]),
     };
     let list = options.as_array()?;
     list.iter().find(|o| o["category"] == category).or_else(|| list.iter().find(|o| ids.iter().any(|i| o["id"] == *i)))

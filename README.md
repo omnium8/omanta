@@ -19,7 +19,7 @@ any selected text aloud.
 ```
 
 `alt+space` talks. `esc` stops. `ctrl+o` opens settings. `tab` allows every
-action for this run. Claude Code, Grok, OpenCode, Cursor Agent, Gemini, Codex,
+action for this run. Claude Code, Grok, OpenCode, Cursor Agent, Antigravity (Gemini 4 Neon), Gemini, Codex,
 Copilot, Qwen, Kimi, and Hermes are supported. The agent keeps its own login.
 
 ## Install

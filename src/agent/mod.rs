@@ -31,11 +31,12 @@ pub struct AgentInfo {
 /// speaks stream-json; the rest serve ACP.
 pub fn catalog() -> Vec<AgentInfo> {
     type Row = (&'static str, &'static str, &'static str, &'static [&'static str], &'static str, &'static [&'static str]);
-    let list: [Row; 10] = [
+    let list: [Row; 11] = [
         ("claude", "Claude Code", "claude", &[], "claude", &[]),
         ("opencode", "OpenCode", "opencode", &["acp"], "opencode", &[]),
         ("grok", "Grok", "grok", &["agent", "stdio"], "grok", &[]),
         ("cursor-agent", "Cursor Agent", "cursor-agent", &["acp"], "cursor-agent", &["login"]),
+        ("antigravity", "Antigravity", "agy", &["acp"], "agy", &["acp", "--login"]),
         ("gemini", "Gemini CLI", "gemini", &["--experimental-acp"], "gemini", &[]),
         ("codex", "Codex", "codex-acp", &[], "codex", &[]),
         ("copilot", "GitHub Copilot", "copilot", &["--acp"], "copilot", &[]),
