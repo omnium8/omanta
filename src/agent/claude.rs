@@ -15,6 +15,8 @@ pub struct Claude {
     questions: HashMap<String, Value>,
     outbox: Vec<String>,
     requests: u32,
+    /// Text came as deltas since the last prompt or message start.
+    streamed: bool,
 }
 
 /// A Claude Code tool call as an `Act`.
@@ -115,6 +117,7 @@ impl Link for Claude {
     }
 
     fn prompt(&mut self, text: &str) {
+        self.streamed = false;
         self.send(json!({"type": "user", "message": {"role": "user", "content": text}}));
     }
 
@@ -181,16 +184,30 @@ impl Link for Claude {
                 let e = &ev["event"];
                 match e["type"].as_str().unwrap_or("") {
                     "content_block_delta" => match e["delta"]["type"].as_str() {
-                        Some("text_delta") => out.push(Event::Text(e["delta"]["text"].as_str().unwrap_or("").to_string())),
+                        Some("text_delta") => {
+                            self.streamed = true;
+                            out.push(Event::Text(e["delta"]["text"].as_str().unwrap_or("").to_string()));
+                        }
                         Some("thinking_delta") => out.push(Event::Thinking),
                         _ => {}
                     },
                     "content_block_start" if e["content_block"]["type"] == "tool_use" => out.push(Event::Working),
-                    "message_start" => out.push(Event::Break),
+                    "message_start" => {
+                        self.streamed = false;
+                        out.push(Event::Break);
+                    }
                     _ => {}
                 }
             }
             "assistant" => {
+                // A slash command like /model answers in one whole message, not deltas.
+                let text: String = ev["message"]["content"]
+                    .as_array()
+                    .map(|b| b.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect())
+                    .unwrap_or_default();
+                if !sub && !self.streamed && !text.is_empty() {
+                    out.push(Event::Text(text));
+                }
                 for block in ev["message"]["content"].as_array().cloned().unwrap_or_default() {
                     if block["type"] != "tool_use" || block["name"] == "AskUserQuestion" {
                         continue;
@@ -325,6 +342,19 @@ mod tests {
         c.answer_question("q1", "B");
         let r = parse(&c.drain()[0]);
         assert_eq!(r["response"]["response"]["updatedInput"]["answers"]["Which one?"], "B");
+    }
+
+    #[test]
+    fn shows_a_slash_command_answer() {
+        let mut c = Claude::default();
+        c.prompt("/model haiku");
+        let ev = c.read(r#"{"type":"assistant","parent_tool_use_id":null,"message":{"content":[{"type":"text","text":"Set model to Haiku"}]}}"#);
+        assert_eq!(ev, vec![Event::Text("Set model to Haiku".into())]);
+        // Streamed text is not shown twice.
+        c.prompt("hi");
+        c.read(r#"{"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}}"#);
+        let ev = c.read(r#"{"type":"assistant","parent_tool_use_id":null,"message":{"content":[{"type":"text","text":"Hi"}]}}"#);
+        assert!(ev.is_empty(), "{ev:?}");
     }
 
     #[test]
