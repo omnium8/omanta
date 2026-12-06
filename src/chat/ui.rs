@@ -60,17 +60,20 @@ fn walk_line(app: &App, room: usize) -> Line<'static> {
     Line::from(spans)
 }
 
-/// How long the cue for a copied highlight shows.
-pub const COPY_CUE_SECONDS: f64 = 1.6;
+/// How long the cue for a copied highlight shows: the count of copied
+/// characters stays this long.
+pub const COPY_CUE_SECONDS: f64 = 3.0;
 /// When the wave has gone once around the box; then it fades.
 const COPY_WAVE_SECONDS: f64 = 0.9;
+/// When the wave has faded out.
+const COPY_WAVE_END_SECONDS: f64 = 1.6;
 
 /// "copied 42 characters" in the theme's colors, moving along the letters,
 /// and fading at the end.
 fn copied_line(app: &App, t: f64, chars: usize) -> Line<'static> {
     let words = format!(" ⧉ {} ", super::copy::label(chars));
     let n = words.chars().count() as f64;
-    let fade = 1.0 - ((t - 1.1) / (COPY_CUE_SECONDS - 1.1)).clamp(0.0, 1.0) * 0.6;
+    let fade = 1.0 - ((t - (COPY_CUE_SECONDS - 0.5)) / 0.5).clamp(0.0, 1.0) * 0.6;
     Line::from(
         words
             .chars()
@@ -98,7 +101,10 @@ fn copy_wave(f: &mut Frame, app: &App, area: Rect, t: f64) {
     ring.extend((y0 + 1..y1).rev().map(|y| (x0, y)));
     let len = ring.len() as f64;
     let head = (t / COPY_WAVE_SECONDS).min(1.0);
-    let fade = 1.0 - ((t - COPY_WAVE_SECONDS) / (COPY_CUE_SECONDS - COPY_WAVE_SECONDS)).clamp(0.0, 1.0);
+    if t >= COPY_WAVE_END_SECONDS {
+        return;
+    }
+    let fade = 1.0 - ((t - COPY_WAVE_SECONDS) / (COPY_WAVE_END_SECONDS - COPY_WAVE_SECONDS)).clamp(0.0, 1.0);
     let buf = f.buffer_mut();
     for (i, &(x, y)) in ring.iter().enumerate() {
         let q = i as f64 / len;
